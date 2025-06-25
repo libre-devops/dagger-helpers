@@ -1,0 +1,4 @@
+[project]
+name = "dagger-helpers-python"
+version = "0.1.0"
+dependencies = ["dagger-io>=0.10.0"]

@@ -1,0 +1,5 @@
+{
+  "name": "dagger-helpers-python",
+  "description": "Python implementation of LibreDevOps helpers",
+  "sdk": "python"
+}

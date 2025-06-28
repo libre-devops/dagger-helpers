@@ -1,19 +1,24 @@
+FROM ghcr.io/astral-sh/uv:0.7.15 AS uv
+
 FROM ubuntu:24.04
 
+COPY --from=uv /uv /uvx /usr/local/bin/
+
 LABEL org.opencontainers.image.title=ubuntu-base
-LABEL org.opencontainers.image.source=https://github.com/libre-devops/ubuntu-base-docker-container
+LABEL org.opencontainers.image.source=https://github.com/libre-devops/dagger-helpers
 
 ARG NORMAL_USER=base
 ARG DEBIAN_FRONTEND=noninteractive
 ARG TARGETARCH="linux-x64"
 
+ENV VIRTUAL_ENV=/opt/venv
 ENV NORMAL_USER=${NORMAL_USER}
 ENV DEBIAN_FRONTEND=noninteractive
 ENV TARGETARCH=${TARGETARCH}
 ENV HOME=/home/${NORMAL_USER}
 
 #Set path vars
-ENV PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:\
+ENV PATH="$VIRTUAL_ENV/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:\
 /home/linuxbrew/.linuxbrew/bin:/opt/bin:\
 /home/${NORMAL_USER}/.local/bin:/home/${NORMAL_USER}/.tenv/bin"
 ENV PATHVAR="PATH=${PATH}"
@@ -23,15 +28,12 @@ USER root
 
 RUN useradd -ms /bin/bash $NORMAL_USER && \
     apt-get update && \
-    apt-get install -y curl ca-certificates gcc git gpg jq lsb-release nano pipx sudo && \
+    apt-get install -y curl ca-certificates gcc git gpg jq lsb-release nano python3-full python3-venv pipx sudo && \
     pipx ensurepath && \
     rm -rf /var/lib/apt/lists/* && \
     printenv PATH > /etc/environment
 
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh && \
-    uv python install --install-dir /opt/uv && \
-    pipx install dagger-io --include-deps && \
-    chown -R ${NORMAL_USER}:${NORMAL_USER} /opt && \
+RUN chown -R ${NORMAL_USER}:${NORMAL_USER} /opt && \
     chown -R ${NORMAL_USER}:${NORMAL_USER} /home/${NORMAL_USER}
 
 RUN curl -sSLO https://packages.microsoft.com/config/ubuntu/$(grep -oP '(?<=^DISTRIB_RELEASE=).+' /etc/lsb-release | tr -d '"')/packages-microsoft-prod.deb && \
@@ -56,6 +58,10 @@ rm -rf "tenv_${LATEST_VERSION}_amd64.deb"
 
 USER ${NORMAL_USER}
 WORKDIR /home/${NORMAL_USER}
+
+RUN uv venv /opt/venv --python 3.13 && \
+    uv pip install pipx pip-system-certs requests dagger-io && \
+    /opt/venv/bin/pipx ensurepath
 
 RUN tenv tf install latest --verbose && \
     tenv tf use latest --verbose
